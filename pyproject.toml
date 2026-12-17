@@ -1,0 +1,11 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/W: estilo PEP 8 · F: errores (imports sin usar, etc.) · I: orden de imports · B: bugs comunes
+select = ["E", "W", "F", "I", "B"]

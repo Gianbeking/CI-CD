@@ -1,0 +1,98 @@
+# Pipeline CI/CD básico: Build → Test → Quality → Deploy (simulado)
+name: Pipeline CI/CD
+
+# Trigger: se activa automáticamente con cada push o Pull Request a main
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ─────────────── ETAPA 1: BUILD ───────────────
+  build:
+    name: "1. Build"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Verificar que el código compila
+        run: python -m compileall -q app
+
+      - name: Empaquetar artefacto
+        run: tar -czf app-build.tar.gz app requirements.txt
+
+      - name: Guardar artefacto para el deploy
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-build
+          path: app-build.tar.gz
+
+  # ─────────────── ETAPA 2: TEST ───────────────
+  test:
+    name: "2. Test"
+    needs: build # solo corre si Build pasó
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Ejecutar pruebas con cobertura (mínimo 80%)
+        run: pytest --cov=app --cov-report=term-missing --cov-fail-under=80
+
+  # ─────────────── ETAPA 3: QUALITY ───────────────
+  quality:
+    name: "3. Quality"
+    needs: test # solo corre si Test pasó
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Revisar estilo y buenas prácticas (ruff)
+        run: ruff check app tests
+
+      - name: Revisar formato del código (ruff format)
+        run: ruff format --check app tests
+
+      - name: Buscar vulnerabilidades (bandit)
+        run: bandit -r app
+
+  # ─────────────── ETAPA 4: DEPLOY (simulado) ───────────────
+  deploy:
+    name: "4. Deploy"
+    needs: quality # solo corre si Quality pasó
+    # Solo se despliega con push a main (no en Pull Requests)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar artefacto del Build
+        uses: actions/download-artifact@v4
+        with:
+          name: app-build
+
+      - name: Desplegar a producción (simulado)
+        run: |
+          echo "📦 Desempaquetando artefacto..."
+          tar -xzf app-build.tar.gz
+          ls -R app
+          echo "🚀 Desplegando versión ${GITHUB_SHA::7} en el servidor de producción..."
+          echo "✅ Despliegue completado con éxito"

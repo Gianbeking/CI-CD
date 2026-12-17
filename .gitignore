@@ -1,0 +1,19 @@
+# Entornos y secretos
+.venv/
+venv/
+.env
+.env.*
+
+# Python
+__pycache__/
+*.pyc
+
+# Resultados de pruebas y análisis
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Artefactos del build
+*.tar.gz
+dist/
